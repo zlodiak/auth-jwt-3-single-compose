@@ -1,0 +1,59 @@
+<h1>Image</h1>
+
+{{ uploadForm.value.themeId }}
+<button (click)="f()">fffff</button>
+
+<div class="main">
+  <form [formGroup]="uploadForm">
+    <div class="upload-form">
+      <div class="form-group">
+        <label>Тема</label>{{loadingThemes}}
+        @if (loadingThemes) {
+          <span class="loading">Загрузка тем...</span>
+        } @else {
+          <select formControlName="themeId">
+            @for (theme of enabledThemes; track theme._id) {
+              <option [value]="theme._id">{{ theme.theme }}</option>
+            }
+            @empty {
+              <option disabled>Нет доступных тем</option>
+            }
+          </select>
+        }
+      </div>
+
+      <label class="file-label">
+        <input
+          type="file"
+          accept="image/*"
+          (change)="onFileSelected($event)"
+          style="display: none"
+        />
+        Загрузить картинку
+      </label>
+
+      @if (selectedFile) {
+        <span class="file-name">{{ selectedFile.name }}</span>
+      }
+
+      <button
+        type="button"
+        (click)="upload()"
+        [disabled]="!selectedFile || uploading || !uploadForm.value.themeId"
+      >
+        @if (uploading) {
+          Загрузка...
+        } @else {
+          Загрузить
+        }
+      </button>
+    </div>
+  </form>
+
+  @if (uploaded) {
+    <p class="success">Изображение успешно загружено</p>
+  }
+  @if (error) {
+    <p class="error">{{ error }}</p>
+  }
+</div>

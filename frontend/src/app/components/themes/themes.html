@@ -1,0 +1,38 @@
+<h1>Themes</h1>
+
+<ng-container *ngIf="!loading; else spinner">
+  <table *ngIf="themes.length > 0">
+    <thead>
+      <tr>
+        <th>картинка</th>
+        <th>Название</th>
+        <th>Статус</th>
+        <th>Создана</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let theme of themes">
+        <td>
+          <img *ngIf="theme.picture" [src]="theme.imageUrl" [alt]="theme.theme" style="width: 50px; height: 50px; object-fit: cover;">
+        </td>
+        <td>{{ theme.theme }}</td>
+        <td>{{ statusLabel(theme.enabled) }}</td>
+        <td>{{ formatDate(theme.createdAt) }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p *ngIf="themes.length === 0">Тем пока нет</p>
+</ng-container>
+
+<ng-template #spinner>
+  <div class="spinner">Обновление...</div>
+</ng-template>
+
+<button (click)="refreshThemes()">Обновить</button>
+
+<br>
+<button (click)="startRefreshInterval()">запустить интервал обновления</button>
+<span *ngIf="isIntervalRunning(); else stopped">Запущен</span>
+<ng-template #stopped>Остановлен</ng-template>
+<button (click)="stopInterval()">остановить интервал</button>

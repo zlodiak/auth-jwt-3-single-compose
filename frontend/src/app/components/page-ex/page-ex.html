@@ -1,0 +1,22 @@
+<section class="posts-section">
+  <h2 class="section-title">Your Best Value Proposition</h2>
+  <p class="section-subtitle">
+    "If you don't try this app, you won't become the superhero you were meant to be"
+  </p>
+
+  <div class="items-grid">
+    @for (item of items; track item.id) {
+      <article class="item-card">
+        <div class="item-card__media">
+          <img [src]="item.imageUrl" [alt]="item.title" loading="lazy" />
+        </div>
+        <div class="item-card__content">
+          <span class="item-card__category">{{ item.category }}</span>
+          <h3 class="item-card__title">{{ item.title }}</h3>
+          <span class="item-card__author">{{ item.author }}</span>
+          <a href="#" class="item-card__link">{{ item.seeMoreText }}</a>
+        </div>
+      </article>
+    }
+  </div>
+</section>

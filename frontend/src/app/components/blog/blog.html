@@ -1,0 +1,31 @@
+<h1>Blog</h1>
+
+<div class="main">
+    <input type="text" class="input-theme" [formControl]="inputThemeControl">
+    <button class="create-theme" (click)="createTheme()">create theme</button>
+    <hr>
+
+    <select class="themes-select" [ngModel]="selectedThemeId()" (ngModelChange)="selectedThemeId.set($event)">
+        <option value="" disabled selected>Select a theme</option>
+        <option *ngFor="let item of themes()" [value]="item._id">
+            {{ item.theme }}
+        </option>
+    </select>    
+    <input type="text" class="input-message" [formControl]="inputMessageControl">
+    <button class="create-message" (click)="createMessage()" [disabled]="!canCreateMessage()">create message</button>
+    <hr>
+
+<section *ngIf="themes().length > 0" id="blog">
+    <div *ngFor="let theme of themes()" class="theme">
+        <div>{{ theme.theme }}</div>
+        <div *ngFor="let m of messagesByTheme()[theme._id]" class="message-item">
+            {{ m.text }}
+        </div>
+    </div>
+</section>
+
+    <p *ngIf="themes().length === 0">Тем пока нет</p>    
+</div>
+
+
+<pre>{{ messagesByTheme |json }}</pre>

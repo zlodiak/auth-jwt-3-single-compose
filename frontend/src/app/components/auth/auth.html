@@ -1,0 +1,46 @@
+<div class="registration-container">
+  <form class="registration-form" [formGroup]="authForm" (ngSubmit)="onSubmit()">
+    <h2 class="registration-title">Авторизация</h2>
+
+    <!-- Login -->
+    <div class="form-field" [class.error]="submitAttempt && login?.invalid">
+      <label class="form-label" for="login">
+        {{ loginLabel }}
+      </label>
+      <input
+        id="login"
+        type="text"
+        class="form-input"
+        [class.invalid]="submitAttempt && login?.invalid"
+        formControlName="login"
+        [placeholder]="loginPlaceholder"
+      />
+      @if (submitAttempt && login?.hasError('required')) {
+        <span class="error-message">{{ loginErrors.required }}</span>
+      }
+    </div>
+
+    <!-- Password -->
+    <div class="form-field" [class.error]="submitAttempt && password?.invalid">
+      <label class="form-label" for="password">
+        {{ passwordLabel }}
+      </label>
+      <input
+        id="password"
+        type="password"
+        class="form-input"
+        [class.invalid]="submitAttempt && password?.invalid"
+        formControlName="password"
+        [placeholder]="passwordPlaceholder"
+      />
+      @if (submitAttempt && password?.hasError('required')) {
+        <span class="error-message">{{ passwordErrors.required }}</span>
+      }
+    </div>
+
+    <!-- Submit -->
+    <button type="submit" class="registration-submit">
+      Зарегистрироваться
+    </button>
+  </form>
+</div>

@@ -1,0 +1,46 @@
+services:
+  mongo:
+    image: mongo:latest
+    container_name: mongodb
+    restart: always
+    ports:
+      - "27018:27017" # Слева — порт на вашем ПК (27018), справа — порт внутри контейнера (27017)    
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - app-network
+
+  backend:
+    build: ./backend
+    container_name: express-backend
+    restart: always
+    env_file:
+      - ./backend/.env # Загрузит SECRET_ACCESS, SECRET_REFRESH, SAME_SITE и остальные переменные
+    environment:
+      # Переопределяем переменные, которые в Docker отличаются от локального запуска:
+      - MONGO_URI=mongodb://mongo:27017/jwt
+      - HOST=http://localhost
+      - PORT=3000
+      - MONGO_PORT=3000 # На случай, если порт сервера в коде берется из MONGO_PORT
+    depends_on:
+      - mongo
+    networks:
+      - app-network
+
+  frontend:
+    build: ./frontend
+    container_name: angular-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+volumes:
+  mongo-data:
+
+networks:
+  app-network:
+    driver: bridge

@@ -1,0 +1,13 @@
+<h1>Users</h1>
+
+@if (loading) {
+  <p>Загрузка...</p>
+} @else if (error) {
+  <p style="color: red">{{ error }}</p>
+} @else {
+  <ul>
+    @for (user of users; track user.id) {
+      <li>{{ user.name || user.email }}</li>
+    }
+  </ul>
+}

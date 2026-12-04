@@ -1,0 +1,16 @@
+<nav>
+  <div class="nav-links">
+    <a routerLink="/auth" routerLinkActive="active">Auth</a>
+    <a routerLink="/area1" routerLinkActive="active">Area1</a>
+    <a routerLink="/page-ex" routerLinkActive="active">Page Ex</a>
+    <a routerLink="/time-page" routerLinkActive="active">Time Page</a>
+  </div>
+  @if (user$ | async; as user) {
+    <div class="user-info">
+      <span>{{ user.login }} ({{ user.role }})</span>
+      <button (click)="authService.logout()">Logout</button>
+    </div>
+  }
+</nav>
+
+<router-outlet />

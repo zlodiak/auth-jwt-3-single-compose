@@ -1,0 +1,40 @@
+nav {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 2rem;
+  background: #f5f5f5;
+  border-bottom: 1px solid #ddd;
+  align-items: center;
+}
+
+.nav-links {
+  display: flex;
+  gap: 1rem;
+  flex: 1;
+}
+
+.user-info {
+  font-weight: 500;
+  color: #555;
+  padding: 0.5rem 1rem;
+  background: #e8e8e8;
+  border-radius: 4px;
+}
+
+  nav a {
+    text-decoration: none;
+    color: #333;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    transition: background 0.2s ease;
+  }
+
+  nav a:hover {
+    background: #e0e0e0;
+  }
+
+  nav a.router-link-active {
+    background: var(--bright-blue);
+    color: #fff;
+  }
