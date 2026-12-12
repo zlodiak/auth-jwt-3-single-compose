@@ -17,11 +17,11 @@ services:
     env_file:
       - ./backend/.env # Загрузит SECRET_ACCESS, SECRET_REFRESH, SAME_SITE и остальные переменные
     environment:
-      # Переопределяем переменные, которые в Docker отличаются от локального запуска:
-      - MONGO_URI=mongodb://mongo:27017/jwt
-      - HOST=http://localhost
-      - PORT=3000
-      - MONGO_PORT=3000 # На случай, если порт сервера в коде берется из MONGO_PORT
+      - NODE_ENV=${NODE_ENV:-development}
+      - MONGO_URI=${MONGO_URI:-mongodb://mongo:27017/jwt}
+      - HOST=${HOST:-http://localhost}
+      - PORT=${PORT:-3000}
+      - MONGO_PORT=${MONGO_PORT:-3000}
     depends_on:
       - mongo
     networks:
