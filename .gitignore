@@ -9,6 +9,8 @@ dist/
 # Пропустить ВСЕ файлы, содержащие .env в имени
 .env*
 
+!.env.example
+
 # Системные файлы и логи
 .DS_Store
 npm-debug.log*
