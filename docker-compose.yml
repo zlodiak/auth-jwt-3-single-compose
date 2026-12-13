@@ -26,6 +26,11 @@ services:
       - mongo
     networks:
       - app-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"  # максимальный размер одного файла логов
+        max-file: "5"    # хранить максимум 5 последних файлов      
 
   frontend:
     build: ./frontend

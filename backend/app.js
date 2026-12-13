@@ -7,6 +7,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 import pino from 'pino';
+import promBundle from 'express-prom-bundle';
 
 const PORT = 3000;
 const app = express();
@@ -44,6 +45,18 @@ const User = mongoose.model('User', UserSchema);
 
 //   next();
 // });
+
+const metricsMiddleware = promBundle({
+  includeMethod: true,
+  includePath: true,
+  includeStatusCode: true,
+  normalizePath: true, // защищает память от бесконечных URL вида /users/1, /users/2
+  promClient: {
+    collectDefaultMetrics: {} // автоматически собирает CPU, RAM и Event Loop Lag Node.js
+  }
+});
+
+app.use(metricsMiddleware); // создаст эндпоинт GET /metrics
 
 app.get("/", (req, res)=>{
   logger.info("запрошена корневая страничка");
