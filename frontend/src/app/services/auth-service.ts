@@ -66,7 +66,7 @@ export class AuthService {
       complete: () => {
         localStorage.removeItem('accessToken');
         this.setUser(null);
-        this.router.navigate(['/login']);
+        this.router.navigate(['/']);
       }
     });
   }

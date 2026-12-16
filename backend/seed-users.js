@@ -1,58 +1,72 @@
 import dotenv from 'dotenv';
 dotenv.config({ path: '.env' });
 
-import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
+import pkg from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 
+const { PrismaClient } = pkg;
 const SALT_ROUNDS = 12;
 
-const UserSchema = new mongoose.Schema({
-  login: { type: String, required: true, unique: true },
-  passwordHash: { type: String, required: true },
-  role: { type: String, required: true }
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL,
 });
+const prisma = new PrismaClient({ adapter });
 
-const User = mongoose.model('User', UserSchema);
-
-async function seedUsers() {
+async function seedDatabase() {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
-    console.log('Подключено к MongoDB');
+    await prisma.$connect();
+    console.log('Подключено к PostgreSQL');
 
+    // 1. Сначала очищаем дочернюю таблицу (users), затем родительскую (roles)
+    await prisma.user.deleteMany({});
+    await prisma.role.deleteMany({});
+    console.log('Таблицы users и roles очищены');
+
+    // 2. Заполняем справочник ролей (родительская таблица)
+    const roleNames = ['admin', 'editor', 'viewer'];
+    for (const name of roleNames) {
+      await prisma.role.create({
+        data: { name },
+      });
+    }
+    console.log('Справочник roles заполнен:', roleNames.join(', '));
+
+    // 3. Создаём пользователей и связываем их с ролями по имени
     const plainUsers = [
       { login: 'admin', password: 'admin123', role: 'admin' },
       { login: 'editor', password: 'edit123', role: 'editor' },
-      { login: 'viewer', password: 'view123', role: 'viewer' }
+      { login: 'viewer', password: 'view123', role: 'viewer' },
     ];
 
-    await User.deleteMany({});
-    console.log('Коллекция users очищена');
-
     let created = 0;
-    let skipped = 0;
 
     for (const u of plainUsers) {
       const passwordHash = await bcrypt.hash(u.password, SALT_ROUNDS);
-      const existing = await User.findOne({ login: u.login });
 
-      if (existing) {
-        console.log(`  пропущен (уже существует): ${u.login}`);
-        skipped++;
-      } else {
-        await User.create({ login: u.login, passwordHash, role: u.role });
-        console.log(`  создан: ${u.login} | ${u.role}`);
-        created++;
-      }
+      await prisma.user.create({
+        data: {
+          login: u.login,
+          passwordHash,
+          // Prisma сама найдёт запись в таблице roles по уникальному name и подставит её id в role_id
+          role: {
+            connect: { name: u.role },
+          },
+        },
+      });
+
+      console.log(`  создан: ${u.login} | роль: ${u.role}`);
+      created++;
     }
 
-    console.log(`Итого: создано ${created}, пропущено ${skipped}`);
-
-    await mongoose.connection.close();
-    console.log('Соединение закрыто');
+    console.log(`Итого: создано пользователей — ${created}`);
   } catch (err) {
-    console.error('Ошибка:', err);
+    console.error('Ошибка при сидировании:', err);
     process.exit(1);
+  } finally {
+    await prisma.$disconnect();
+    console.log('Соединение закрыто');
   }
 }
 
-seedUsers();
+seedDatabase();

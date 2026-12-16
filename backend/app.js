@@ -65,7 +65,8 @@ app.get("/api/auth/me", async (req, res) => {
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: Number(decoded.userId) }
+      where: { id: Number(decoded.userId) },
+      include: { role: true }
     });
 
     if (!user || user.disabled) {
@@ -74,7 +75,7 @@ app.get("/api/auth/me", async (req, res) => {
     }    
 
     logger.warn('Отправлена информация о пользователе');
-    res.status(200).json({ login: user.login, role: user.role });
+    res.status(200).json({ login: user.login, role: user.role.name });
   } catch (e) {
     res.status(401).json({ message: "Невалидный или истёкший accessToken" + e.message + e.name });
   }
@@ -85,7 +86,8 @@ app.post("/api/login", async (req, res) => {
     const { login, password } = req.body;
 
     const user = await prisma.user.findUnique({
-      where: { login }
+      where: { login },
+      include: { role: true } 
     });
 
     if (!user) {
@@ -106,7 +108,7 @@ app.post("/api/login", async (req, res) => {
 
     const { accessToken, refreshToken } = generateTokens({
       userId: user.id,
-      role: user.role
+      role: user.role.name
     });
 
     logger.info('Пользователь авторизовался');
@@ -123,7 +125,7 @@ app.post("/api/login", async (req, res) => {
         accessToken,
         user: {
           login: user.login,
-          role: user.role
+          role: user.role.name
         }
       });
   } catch (err) {
