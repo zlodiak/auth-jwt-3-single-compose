@@ -4,12 +4,20 @@ dotenv.config({ path: '.env' });
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
-import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 import pino from 'pino';
 import promBundle from 'express-prom-bundle';
+import pkg from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 
-const PORT = 3000;
+const { PrismaClient } = pkg;
+
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL,
+});
+const prisma = new PrismaClient({ adapter });
+
+const PORT = process.env.PORT || 3000;
 const app = express();
 
 const logger = pino({
@@ -21,30 +29,6 @@ logger.info("логгер запущен");
 app.use(express.json());
 app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
-
-const SALT_ROUNDS = 12;
-
-const UserSchema = new mongoose.Schema({
-  login: { type: String, required: true, unique: true },
-  passwordHash: { type: String, required: true },
-  role: { type: String, required: true }
-});
-
-const User = mongoose.model('User', UserSchema);
-
-// не нужен так как запросы не кроссдоменные потому что фронт и бек работают через один домен nginx
-// app.use((req, res, next) => {
-//   res.setHeader('Access-Control-Allow-Origin', process.env.HOST);
-//   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
-//   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-//   res.setHeader('Access-Control-Allow-Credentials', 'true');
-
-//   if (req.method === 'OPTIONS') {
-//     return res.sendStatus(204);
-//   }
-
-//   next();
-// });
 
 const metricsMiddleware = promBundle({
   includeMethod: true,
@@ -80,11 +64,14 @@ app.get("/api/auth/me", async (req, res) => {
       return res.status(401).json({ message: "Время жизни accessToken истекло" });
     }
 
-    const user = await User.findById(decoded.userId);
-    if (!user) {
-      logger.error('Пользователь не найден');
+    const user = await prisma.user.findUnique({
+      where: { id: Number(decoded.userId) }
+    });
+
+    if (!user || user.disabled) {
+      logger.error('Пользователь не найден или отключён');
       return res.status(404).json({ message: "Пользователь не найден" });
-    }
+    }    
 
     logger.warn('Отправлена информация о пользователе');
     res.status(200).json({ login: user.login, role: user.role });
@@ -97,11 +84,19 @@ app.post("/api/login", async (req, res) => {
   try {
     const { login, password } = req.body;
 
-    const user = await User.findOne({ login });
+    const user = await prisma.user.findUnique({
+      where: { login }
+    });
+
     if (!user) {
       logger.warn('Неверный логин или пароль');
       return res.status(401).json({ message: 'Неверный логин или пароль' });
     }
+
+    if (user.disabled) {
+      logger.warn('Попытка входа в отключённый аккаунт: %s', login);
+      return res.status(403).json({ message: 'Аккаунт отключён' });
+    }    
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) {
@@ -220,14 +215,15 @@ app.listen(PORT, () => {
 
 async function startServer() {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
-    logger.info('Подключено к MongoDB');
+    await prisma.$connect();
+    logger.info('Подключено к PostgreSQL через Prisma');
 
     app.listen(PORT, () => {
-      logger.info(`Сервер запущен на порту ${process.env.MONGO_PORT}`);
+      console.log(`Express слушает только :${PORT}`);
+      logger.info('Сервер успешно запущен на порту: %d', PORT);
     });
   } catch (err) {
-    logger.info('Ошибка подключения к MongoDB:: %s', err);
+    logger.error('Ошибка подключения к PostgreSQL: %s', err.message);
     process.exit(1);
   }
 }

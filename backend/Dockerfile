@@ -7,13 +7,8 @@ WORKDIR /app
 # 2. Переключаемся на пользователя node
 USER node
 
-# 3. Копируем файлы зависимостей с назначением владельца node
-COPY --chown=node:node package*.json ./
-RUN npm ci --omit=dev
-
-# 4. Копируем остальной код (также от имени node)
-COPY --chown=node:node . .
-
-EXPOSE 3000
-
-CMD ["node", "app.js"]
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npx prisma generate
+CMD ["node", "src/app.js"]
