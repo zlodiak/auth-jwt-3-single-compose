@@ -10,27 +10,52 @@ services:
     networks:
       - app-network
 
+  postgres:
+    image: postgres:17-alpine # Легковесный образ актуальной версии PostgreSQL
+    container_name: postgres-db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-jwt} # Имя базы создастся автоматически при первом запуске
+    ports:
+      - "5433:5432" # Для подключения с вашего ПК (например, через DBeaver или pgAdmin)
+    volumes:
+      - postgres-data:/var/lib/postgresql/data # Обязательный путь для сохранения данных
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-jwt}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
   backend:
     build: ./backend
     container_name: express-backend
     restart: always
     env_file:
-      - .env
+      - path: ./backend/.env
+        required: false
     environment:
       - NODE_ENV=${NODE_ENV:-development}
       - MONGO_URI=${MONGO_URI:-mongodb://mongo:27017/jwt}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/jwt}
       - HOST=${HOST:-http://localhost}
       - PORT=${PORT:-3000}
       - MONGO_PORT=${MONGO_PORT:-3000}
     depends_on:
-      - mongo
+      mongo:
+        condition: service_started
+      postgres:
+        condition: service_healthy # Должно быть вложено внутрь depends_on (6 пробелов от края)
     networks:
       - app-network
     logging:
       driver: "json-file"
       options:
-        max-size: "10m"  # максимальный размер одного файла логов
-        max-file: "5"    # хранить максимум 5 последних файлов      
+        max-size: "10m"
+        max-file: "5"
 
   frontend:
     build: ./frontend
@@ -45,6 +70,7 @@ services:
 
 volumes:
   mongo-data:
+  postgres-data: # Обязательно добавьте эту строку, иначе Docker выдаст ошибку отсутствующего volume
 
 networks:
   app-network:
