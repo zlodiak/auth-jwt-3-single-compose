@@ -1,14 +1,23 @@
-FROM node:20-alpine
+FROM node:22-alpine
 
 # 1. Создаём рабочую директорию и сразу передаём права пользователю node
 RUN mkdir -p /app && chown -R node:node /app
 WORKDIR /app
 
-# 2. Переключаемся на пользователя node
+RUN chown -R node:node /app
+
 USER node
 
-COPY package*.json ./
+# Копируем файлы с правами пользователя node
+COPY --chown=node:node package*.json ./
+COPY --chown=node:node prisma ./prisma/
+COPY --chown=node:node prisma7.config.ts ./
 RUN npm install
-COPY . .
 RUN npx prisma generate
-CMD ["node", "src/app.js"]
+
+COPY --chown=node:node . .
+
+EXPOSE 3000
+
+# 4. При старте контейнера накатываем неприменённые миграции и запускаем сервер
+CMD ["sh", "-c", "npx prisma migrate deploy && node app.js"]

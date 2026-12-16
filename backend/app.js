@@ -105,7 +105,7 @@ app.post("/api/login", async (req, res) => {
     }
 
     const { accessToken, refreshToken } = generateTokens({
-      userId: user._id.toString(),
+      userId: user.id,
       role: user.role
     });
 
@@ -127,7 +127,7 @@ app.post("/api/login", async (req, res) => {
         }
       });
   } catch (err) {
-    logger.error('Ошибка сервера');
+    logger.error(err, 'Ошибка сервера при логине');
     res.status(500).json({ message: 'Ошибка сервера' });
   }
 });

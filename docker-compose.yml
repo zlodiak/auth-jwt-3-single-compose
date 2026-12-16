@@ -1,15 +1,4 @@
 services:
-  mongo:
-    image: mongo:latest
-    container_name: mongodb
-    restart: always
-    ports:
-      - "27018:27017" # Слева — порт на вашем ПК (27018), справа — порт внутри контейнера (27017)    
-    volumes:
-      - mongo-data:/data/db
-    networks:
-      - app-network
-
   postgres:
     image: postgres:17-alpine # Легковесный образ актуальной версии PostgreSQL
     container_name: postgres-db
@@ -38,15 +27,11 @@ services:
       - path: ./backend/.env
         required: false
     environment:
-      - NODE_ENV=${NODE_ENV:-development}
-      - MONGO_URI=${MONGO_URI:-mongodb://mongo:27017/jwt}
-      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/jwt}
-      - HOST=${HOST:-http://localhost}
+      - NODE_ENV=${NODE_ENV:-production}
       - PORT=${PORT:-3000}
-      - MONGO_PORT=${MONGO_PORT:-3000}
+      # Переопределяем адрес БД для внутренней сети Docker (поверх значения из backend/.env)
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/jwt
     depends_on:
-      mongo:
-        condition: service_started
       postgres:
         condition: service_healthy # Должно быть вложено внутрь depends_on (6 пробелов от края)
     networks:
@@ -69,7 +54,6 @@ services:
       - app-network
 
 volumes:
-  mongo-data:
   postgres-data: # Обязательно добавьте эту строку, иначе Docker выдаст ошибку отсутствующего volume
 
 networks:
