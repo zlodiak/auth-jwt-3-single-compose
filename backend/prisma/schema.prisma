@@ -20,9 +20,21 @@ model User {
   passwordHash String   @map("password_hash")
   roleId       Int      @map("role_id")
   role         Role     @relation(fields: [roleId], references: [id])
+  documents    Document[]
   createdAt    DateTime @default(now()) @map("created_at")
   disabled     Boolean  @default(false)
 
   @@index([createdAt])
   @@map("users")
+}
+
+model Document {
+  id        Int      @id @default(autoincrement())
+  fileName  String   @unique @map("file_name") // Например: "550e8400-e29b.pdf"
+  storage   String   @default("local")         // "local" сейчас, "s3" в будущем
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("documents")
 }

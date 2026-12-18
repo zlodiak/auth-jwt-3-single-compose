@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { ReportService } from '../../services/report.service';
 
 @Component({
   selector: 'app-time-page',
@@ -7,6 +8,8 @@ import { Component } from '@angular/core';
   styleUrl: './time-page.scss'
 })
 export class TimePageComponent {
+  private reportService = inject(ReportService);
+
   showCurrentTime(): void {
     const now = new Date();
     const formatted = now.toLocaleString('ru-RU', {
@@ -18,5 +21,12 @@ export class TimePageComponent {
       minute: '2-digit'
     });
     alert(formatted);
+  }
+
+  generatePdf() {
+    this.reportService.generateReport().subscribe({
+      next: () => alert('Отчёт успешно сгенерирован'),
+      error: (err) => alert('Ошибка генерации отчёта: ' + (err.error?.message ?? err.message)),
+    });
   }
 }

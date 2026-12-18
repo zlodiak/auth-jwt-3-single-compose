@@ -9,6 +9,12 @@ import pino from 'pino';
 import promBundle from 'express-prom-bundle';
 import pkg from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import PDFDocument from 'pdfkit';
+// import crypto  from 'crypto';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
 
 const { PrismaClient } = pkg;
 
@@ -19,6 +25,11 @@ const prisma = new PrismaClient({ adapter });
 
 const PORT = process.env.PORT || 3000;
 const app = express();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const STORAGE_DIR = path.join(__dirname, 'uploads', 'pdfs');
+fs.mkdirSync(STORAGE_DIR, { recursive: true })
 
 const logger = pino({
   level: process.env.LOG_LEVEL || 'info',
@@ -261,6 +272,48 @@ app.get('/api/users', async (req, res, next) => {
   }
 });
 
+app.post('/api/reports/generate', async (req, res, next) => {
+  try {
+    const userId = Number(req.query.userId);
+
+    if (!userId) {
+      return res.status(400).json({ message: 'userId обязателен' });
+    }
+    const fileName = `${crypto.randomUUID()}.pdf`;
+    const filePath = path.join(STORAGE_DIR, fileName);
+    const content = generateRandomText(1000);
+
+    // Оборачиваем потоковую запись в Promise, чтобы дождаться окончания сохранения на диск
+    await new Promise((resolve, reject) => {
+      const doc = new PDFDocument();
+      const writeStream = fs.createWriteStream(filePath);
+
+      doc.pipe(writeStream);
+      doc.fontSize(12).text(content, { align: 'left' });
+      doc.end(); // Сигнализируем, что данные для PDF закончились
+
+      writeStream.on('finish', resolve);
+      writeStream.on('error', reject);
+      doc.on('error', reject);
+    });
+
+    const savedDoc = await prisma.document.create({
+      data: {
+        fileName,
+        storage: 'local',
+        userId,
+      },
+    });
+
+    res.status(201).json({
+      message: 'PDF успешно создан',
+      document: savedDoc,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Express слушает только :${PORT}`);
   logger.info('Сервер успешно запущен на порту: %d', PORT);
@@ -288,4 +341,14 @@ function generateTokens(user) {
   const refreshToken = jwt.sign(user, process.env.SECRET_REFRESH, { expiresIn: '7d' });
   logger.info('Сгенерирована пара токенов');
   return { accessToken, refreshToken };
+}
+
+function generateRandomText(length = 1000) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ';
+  const bytes = crypto.randomBytes(length);
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += chars[bytes[i] % chars.length];
+  }
+  return result;
 }

@@ -23,6 +23,9 @@ services:
     build: ./backend
     container_name: express-backend
     restart: always
+    command: sh -c "npx prisma migrate deploy && npx nodemon --inspect=0.0.0.0:9229 app.js"
+    ports:
+      - "9229:9229"    
     env_file:
       - path: ./backend/.env
         required: false
@@ -31,6 +34,10 @@ services:
       - PORT=${PORT:-3000}
       # Переопределяем адрес БД для внутренней сети Docker (поверх значения из backend/.env)
       - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/jwt
+    volumes:
+      - ./backend:/app
+      - /app/node_modules    
+      - ./backend/uploads:/app/uploads # Связывает папку на хосте с папкой внутри контейнера      
     depends_on:
       postgres:
         condition: service_healthy # Должно быть вложено внутрь depends_on (6 пробелов от края)
