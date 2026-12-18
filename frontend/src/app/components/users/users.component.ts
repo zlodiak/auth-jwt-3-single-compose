@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UsersService } from '../../services/users.service';
+import { UserItem, PaginatedResponse } from '../../types';
 
 @Component({
   selector: 'app-users',
@@ -9,7 +10,7 @@ import { UsersService } from '../../services/users.service';
   styleUrl: './users.scss'
 })
 export class UsersComponent implements OnInit {
-  users: any[] = [];
+  users: UserItem[] = [];
   loading = false;
   error: string | null = null;
 
@@ -23,8 +24,8 @@ export class UsersComponent implements OnInit {
     this.loading = true;
     this.error = null;
     this.usersService.getUsers().subscribe({
-      next: (users) => {
-        this.users = users;
+      next: (response: PaginatedResponse<UserItem>) => {
+        this.users = response.data;
         this.loading = false;
       },
       error: (err) => {

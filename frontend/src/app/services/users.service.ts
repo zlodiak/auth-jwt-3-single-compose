@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { PaginatedResponse, UserItem } from '../types';
 
 @Injectable({
   providedIn: 'root'
@@ -10,7 +11,12 @@ export class UsersService {
 
   constructor(private http: HttpClient) {}
 
-  getUsers(): Observable<any[]> {
-    return this.http.get<any[]>(this.apiUrl);
+  getUsers(page: number = 1, limit: number = 10): Observable<PaginatedResponse<UserItem>> {
+    return this.http.get<PaginatedResponse<UserItem>>(this.apiUrl, {
+      params: {
+        page: String(page),
+        limit: String(limit)
+      }
+    });
   }
 }

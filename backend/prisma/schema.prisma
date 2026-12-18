@@ -23,5 +23,6 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   disabled     Boolean  @default(false)
 
+  @@index([createdAt])
   @@map("users")
 }

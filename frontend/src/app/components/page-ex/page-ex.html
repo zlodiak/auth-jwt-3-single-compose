@@ -1,4 +1,4 @@
-<section class="posts-section">
+<!-- <section class="posts-section">
   <h2 class="section-title">Your Best Value Proposition</h2>
   <p class="section-subtitle">
     "If you don't try this app, you won't become the superhero you were meant to be"
@@ -19,4 +19,64 @@
       </article>
     }
   </div>
+</section> -->
+
+<section class="users-section" *ngIf="users.length > 0">
+  <h2 class="section-title">Users:</h2>
+
+  @if (loading) {
+    <p class="loading-text">Загрузка...</p>
+  } @else if (error) {
+    <p class="error-text">{{ error }}</p>
+  } @else {
+    <div class="users-grid">
+      @for (user of users; track user.id) {
+        <article class="user-card">
+          <div class="user-card__header">
+            <div class="user-card__avatar">
+              {{ user.login | slice:0:2 | uppercase }}
+            </div>
+            <div class="user-card__info">
+              <h3 class="user-card__login">{{ user.login }}</h3>
+              <span class="user-card__role">{{ user.role.name }}</span>
+            </div>
+          </div>
+          <div class="user-card__body">
+            <span class="user-card__status" [class]="user.disabled ? 'user-card__status--disabled' : 'user-card__status--active'">
+              {{ user.disabled ? 'Отключён' : 'Активен' }}
+            </span>
+            <span class="user-card__date">{{ user.createdAt | date:'dd.MM.yyyy' }}</span>
+          </div>
+        </article>
+      }
+    </div>
+
+    <div class="pagination" *ngIf="totalPages > 1">
+      <button
+        class="pagination__btn"
+        [disabled]="!meta.hasPrevPage"
+        (click)="onPageChange(currentPage - 1)"
+      >
+        ‹
+      </button>
+
+      @for (page of pageNumbers; track page) {
+        <button
+          class="pagination__btn"
+          [class.pagination__btn--active]="page === currentPage"
+          (click)="onPageChange(page)"
+        >
+          {{ page }}
+        </button>
+      }
+
+      <button
+        class="pagination__btn"
+        [disabled]="!meta.hasNextPage"
+        (click)="onPageChange(currentPage + 1)"
+      >
+        ›
+      </button>
+    </div>
+  }
 </section>

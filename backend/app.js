@@ -210,6 +210,57 @@ app.get('/api/area1', (req, res) => {
   res.status(200).type('json').send({ message: 'area1 page is available' });
 });
 
+// Пример роута GET /api/users?page=1&limit=10
+app.get('/api/users', async (req, res, next) => {
+  try {
+    // 1. Парсим и валидируем query-параметры (защита от отрицательных и слишком больших чисел)
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    
+    // 2. Вычисляем смещение (сколько записей пропустить)
+    const skip = (page - 1) * limit;
+
+    // 3. Выполняем два запроса в одной транзакции: список и общее количество
+    const [users, totalItems] = await prisma.$transaction([
+      prisma.user.findMany({
+        skip,
+        take: limit,
+        orderBy: {
+          createdAt: 'desc', // Использует ваш индекс @@index([createdAt])
+        },
+        select: {
+          id: true,
+          login: true,
+          createdAt: true,
+          disabled: true,
+          role: {
+            select: { name: true }, // Подтягиваем название роли без лишних данных
+          },
+          // passwordHash намеренно не выбираем в целях безопасности
+        },
+      }),
+      prisma.user.count(),
+    ]);
+
+    // 4. Формируем ответ с метаданными
+    const totalPages = Math.ceil(totalItems / limit);
+
+    res.json({
+      data: users,
+      meta: {
+        totalItems,
+        totalPages,
+        currentPage: page,
+        itemsPerPage: limit,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Express слушает только :${PORT}`);
   logger.info('Сервер успешно запущен на порту: %d', PORT);

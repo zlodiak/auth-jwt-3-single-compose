@@ -7,7 +7,7 @@
 } @else {
   <ul>
     @for (user of users; track user.id) {
-      <li>{{ user.name || user.email }}</li>
+      <li>{{ user.login }}</li>
     }
   </ul>
 }

@@ -1,4 +1,8 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { NgIf } from '@angular/common';
+import { SlicePipe, DatePipe, UpperCasePipe } from '@angular/common';
+import { UsersService } from '../../services/users.service';
+import { UserItem, PaginatedResponse, PaginationMeta } from '../../types';
 
 interface PageExItem {
   id: number;
@@ -11,11 +15,11 @@ interface PageExItem {
 
 @Component({
   selector: 'app-page-ex',
-  imports: [],
+  imports: [NgIf, SlicePipe, DatePipe, UpperCasePipe],
   templateUrl: './page-ex.html',
   styleUrl: './page-ex.scss'
 })
-export class PageExComponent {
+export class PageExComponent implements OnInit {
   items: PageExItem[] = [
     {
       id: 1,
@@ -51,5 +55,64 @@ export class PageExComponent {
     }
   ];
 
-  constructor() {}
+  users: UserItem[] = [];
+  currentPage = 1;
+  itemsPerPage = 10;
+  totalItems = 0;
+  totalPages = 0;
+  loading = false;
+  error: string | null = null;
+
+  constructor(private usersService: UsersService, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.loadUsers();
+  }
+
+  loadUsers(page: number = 1): void {
+    this.loading = true;
+    this.error = null;
+    this.usersService.getUsers(page, this.itemsPerPage).subscribe({
+      next: (response: PaginatedResponse<UserItem>) => {
+        this.users = response.data;
+        this.currentPage = response.meta.currentPage;
+        this.totalItems = response.meta.totalItems;
+        this.totalPages = response.meta.totalPages;
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.error = 'Ошибка загрузки пользователей';
+        this.loading = false;
+        console.error(err);
+      }
+    });
+  }
+
+  onPageChange(page: number): void {
+    if (page >= 1 && page <= this.totalPages && page !== this.currentPage) {
+      this.loadUsers(page);
+    }
+  }
+
+  get pageNumbers(): number[] {
+    const pages: number[] = [];
+    const start = Math.max(1, this.currentPage - 2);
+    const end = Math.min(this.totalPages, this.currentPage + 2);
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+    return pages;
+  }
+
+  get meta(): PaginationMeta {
+    return {
+      totalItems: this.totalItems,
+      totalPages: this.totalPages,
+      currentPage: this.currentPage,
+      itemsPerPage: this.itemsPerPage,
+      hasNextPage: this.currentPage < this.totalPages,
+      hasPrevPage: this.currentPage > 1
+    };
+  }
 }
