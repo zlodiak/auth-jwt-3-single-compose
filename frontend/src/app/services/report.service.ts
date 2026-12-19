@@ -38,4 +38,8 @@ export class ReportService {
     const params = new HttpParams().set('userId', String(userId));
     return this.http.post<GenerateReportResponse>('/api/reports/generate', {}, { params });
   }
+
+  downloadReport(id: string): Observable<Blob> {
+    return this.http.get(`/api/reports/${id}/download`, { responseType: 'blob' });
+  }
 }

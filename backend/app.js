@@ -314,6 +314,39 @@ app.post('/api/reports/generate', async (req, res, next) => {
   }
 });
 
+app.get('/api/reports/:id/download', async (req, res, next) => {
+  try {
+    const documentId = Number(req.params.id);
+
+    if (!documentId) {
+      return res.status(400).json({ message: 'Некорректный ID документа' });
+    }
+
+    const document = await prisma.document.findUnique({
+      where: { id: documentId },
+    });
+
+    if (!document) {
+      return res.status(404).json({ message: 'Документ не найден в базе' });
+    }
+
+    const filePath = path.join(STORAGE_DIR, document.fileName);
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ message: 'Файл отсутствует на сервере' });
+    }
+
+    res.download(filePath, `report-${document.id}.pdf`, (err) => {
+      if (err && !res.headersSent) {
+        next(err);
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+
 app.listen(PORT, () => {
   console.log(`Express слушает только :${PORT}`);
   logger.info('Сервер успешно запущен на порту: %d', PORT);

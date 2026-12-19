@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { ReportService } from '../../services/report.service';
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-time-page',
@@ -25,8 +26,22 @@ export class TimePageComponent {
 
   generatePdf() {
     this.reportService.generateReport().subscribe({
-      next: () => alert('Отчёт успешно сгенерирован'),
+      next: (resp) => {
+        console.log(resp);
+        alert('Отчёт успешно сгенерирован');
+        this.downloadReport(resp.document.id)
+      },
       error: (err) => alert('Ошибка генерации отчёта: ' + (err.error?.message ?? err.message)),
     });
+  }
+
+  downloadReport(id: string) {
+    this.reportService.downloadReport(id).subscribe({
+      next: (resp) => {
+        console.log(resp);
+        alert('Отчёт успешно скачан');
+      },
+      error: (err) => alert('Ошибка скачивания отчёта: ' + (err.error?.message ?? err.message)),
+    });    
   }
 }
