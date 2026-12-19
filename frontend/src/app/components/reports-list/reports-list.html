@@ -1,3 +1,5 @@
+<button class="time-button" (click)="generatePdf()">Генерировать  отчёт</button>
+<br>
 <h1>PDF отчёты</h1>
 
 @if (loading) {
@@ -10,7 +12,7 @@
   <ul class="document-list">
     @for (doc of documents; track doc.id) {
       <li>
-        <a [href]="'/api/reports/' + doc.id + '/download'" target="_blank">
+        <a (click)="download(doc.id)" href="javascript:void(0)">
           {{ doc.fileName }}
         </a>
         <span class="date"> ({{ doc.createdAt | date:'dd.MM.yyyy HH:mm' }})</span>
