@@ -1,0 +1,34 @@
+<h1>PDF отчёты</h1>
+
+@if (loading) {
+  <p>Загрузка...</p>
+} @else if (error) {
+  <p class="error">{{ error }}</p>
+} @else if (documents.length === 0) {
+  <p>Документы не найдены</p>
+} @else {
+  <ul class="document-list">
+    @for (doc of documents; track doc.id) {
+      <li>
+        <a [href]="'/api/reports/' + doc.id + '/download'" target="_blank">
+          {{ doc.fileName }}
+        </a>
+        <span class="date"> ({{ doc.createdAt | date:'dd.MM.yyyy HH:mm' }})</span>
+      </li>
+    }
+  </ul>
+
+  @if (meta) {
+    <div class="pagination">
+      <button (click)="prevPage()" [disabled]="!meta.hasPrevPage">
+        Назад
+      </button>
+      <span>
+        Страница {{ meta.currentPage }} из {{ meta.totalPages }}
+      </span>
+      <button (click)="nextPage()" [disabled]="!meta.hasNextPage">
+        Вперёд
+      </button>
+    </div>
+  }
+}

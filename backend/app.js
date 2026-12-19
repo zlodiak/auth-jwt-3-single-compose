@@ -347,6 +347,49 @@ app.get('/api/reports/:id/download', async (req, res, next) => {
 });
 
 
+// Пример роута GET /api/reports/all?page=1&limit=10
+app.get('/api/reports/all', async (req, res, next) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    const skip = (page - 1) * limit;
+
+    const [documents, totalItems] = await prisma.$transaction([
+      prisma.document.findMany({
+        skip,
+        take: limit,
+        orderBy: {
+          createdAt: 'desc',
+        },
+        select: {
+          id: true,
+          fileName: true,
+          storage: true,
+          userId: true,
+          createdAt: true,
+        },
+      }),
+      prisma.document.count(),
+    ]);
+
+    const totalPages = Math.ceil(totalItems / limit);
+
+    res.json({
+      data: documents,
+      meta: {
+        totalItems,
+        totalPages,
+        currentPage: page,
+        itemsPerPage: limit,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Express слушает только :${PORT}`);
   logger.info('Сервер успешно запущен на порту: %d', PORT);

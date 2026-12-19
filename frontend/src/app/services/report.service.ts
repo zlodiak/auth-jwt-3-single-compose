@@ -1,6 +1,15 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { PaginatedResponse } from '../types';
+
+export interface DocumentItem {
+  id: number;
+  fileName: string;
+  storage: string;
+  userId: number;
+  createdAt: string;
+}
 
 interface GenerateReportResponse {
   message: string;
@@ -41,5 +50,14 @@ export class ReportService {
 
   downloadReport(id: string): Observable<Blob> {
     return this.http.get(`/api/reports/${id}/download`, { responseType: 'blob' });
+  }
+
+  getAllReports(page: number = 1, limit: number = 10): Observable<PaginatedResponse<DocumentItem>> {
+    return this.http.get<PaginatedResponse<DocumentItem>>('/api/reports/all', {
+      params: {
+        page: String(page),
+        limit: String(limit),
+      },
+    });
   }
 }

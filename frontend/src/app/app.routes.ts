@@ -11,6 +11,7 @@ import { RegistrationComponent } from './components/registration/registration.co
 import { Area1 } from './components/area1/area1';
 import { PageExComponent } from './components/page-ex/page-ex.component';
 import { TimePageComponent } from './components/time-page/time-page.component';
+import { ReportsListComponent } from './components/reports-list/reports-list.component';
 
 export const routes: Routes = [
   { path: 'blog', component: BlogComponent },
@@ -25,5 +26,6 @@ export const routes: Routes = [
   { path: 'area1', component: Area1 },
   { path: 'page-ex', component: PageExComponent },
   { path: 'time-page', component: TimePageComponent },
+  { path: 'reports', component: ReportsListComponent },
   { path: '', redirectTo: '/auth', pathMatch: 'full' },
 ];

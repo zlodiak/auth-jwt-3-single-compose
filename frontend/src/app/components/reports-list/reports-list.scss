@@ -1,0 +1,52 @@
+.document-list {
+  list-style: none;
+  padding: 0;
+
+  li {
+    padding: 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    a {
+      color: #1a73e8;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    .date {
+      color: #888;
+      font-size: 0.85em;
+    }
+  }
+}
+
+.error {
+  color: red;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+
+  button {
+    padding: 6px 16px;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+
+  span {
+    font-size: 0.95em;
+    color: #555;
+  }
+}
