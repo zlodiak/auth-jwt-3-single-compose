@@ -1,10 +1,14 @@
-const fs = require('fs');
-const path = require('path');
-const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
-const { Upload } = require('@aws-sdk/lib-storage');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
+import { Upload } from '@aws-sdk/lib-storage';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const STORAGE_DIR = path.join(__dirname, '..', 'uploads');
-const STORAGE_DRIVER = process.env.STORAGE_DRIVER || 'local'; // 'local' или 's3'
+const STORAGE_DRIVER = process.env.STORAGE_DRIVER || 'local';
 
 const s3Client = new S3Client({
   region: process.env.S3_REGION || 'ru-1',
@@ -16,10 +20,7 @@ const s3Client = new S3Client({
   forcePathStyle: true,
 });
 
-/**
- * Сохраняет поток PDFDocument в выбранное хранилище (s3 или local)
- */
-async function savePdfStream(pdfDoc, fileName) {
+export async function savePdfStream(pdfDoc, fileName) {
   if (STORAGE_DRIVER === 's3') {
     const parallelUpload = new Upload({
       client: s3Client,
@@ -31,12 +32,11 @@ async function savePdfStream(pdfDoc, fileName) {
       },
     });
 
-    pdfDoc.end(); // Запускаем генерацию PDF в поток
+    pdfDoc.end();
     await parallelUpload.done();
     return 's3';
   }
 
-  // Fallback для локального сохранения (STORAGE_DRIVER === 'local')
   await fs.promises.mkdir(STORAGE_DIR, { recursive: true });
   const filePath = path.join(STORAGE_DIR, fileName);
 
@@ -53,25 +53,19 @@ async function savePdfStream(pdfDoc, fileName) {
   return 'local';
 }
 
-/**
- * Возвращает поток чтения (ReadableStream) для скачивания файла
- */
-async function getPdfReadStream(document) {
+export async function getPdfReadStream(document) {
   if (document.storage === 's3') {
     const command = new GetObjectCommand({
       Bucket: process.env.S3_BUCKET,
       Key: document.fileName,
     });
     const response = await s3Client.send(command);
-    return response.Body; // В AWS SDK v3 это стандартный Node.js Readable stream
+    return response.Body;
   }
 
-  // Чтение старых локальных файлов (document.storage === 'local')
   const filePath = path.join(STORAGE_DIR, document.fileName);
   if (!fs.existsSync(filePath)) {
     return null;
   }
   return fs.createReadStream(filePath);
 }
-
-module.exports = { savePdfStream, getPdfReadStream };
