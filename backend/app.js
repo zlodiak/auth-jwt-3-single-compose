@@ -272,35 +272,28 @@ app.get('/api/users', async (req, res, next) => {
   }
 });
 
+const { savePdfStream, getPdfReadStream } = require('./services/storage.service');
+
 app.post('/api/reports/generate', async (req, res, next) => {
   try {
     const userId = Number(req.query.userId);
-
     if (!userId) {
       return res.status(400).json({ message: 'userId обязателен' });
     }
+
     const fileName = `${crypto.randomUUID()}.pdf`;
-    const filePath = path.join(STORAGE_DIR, fileName);
     const content = generateRandomText(1000);
 
-    // Оборачиваем потоковую запись в Promise, чтобы дождаться окончания сохранения на диск
-    await new Promise((resolve, reject) => {
-      const doc = new PDFDocument();
-      const writeStream = fs.createWriteStream(filePath);
+    const doc = new PDFDocument();
+    doc.fontSize(12).text(content, { align: 'left' });
 
-      doc.pipe(writeStream);
-      doc.fontSize(12).text(content, { align: 'left' });
-      doc.end(); // Сигнализируем, что данные для PDF закончились
-
-      writeStream.on('finish', resolve);
-      writeStream.on('error', reject);
-      doc.on('error', reject);
-    });
+    // Сохраняем поток (в S3 или локально — в зависимости от STORAGE_DRIVER)
+    const usedStorage = await savePdfStream(doc, fileName);
 
     const savedDoc = await prisma.document.create({
       data: {
         fileName,
-        storage: 'local',
+        storage: usedStorage, // Запишет 's3' на проде и 'local' (или тоже 's3') дома
         userId,
       },
     });
@@ -317,7 +310,6 @@ app.post('/api/reports/generate', async (req, res, next) => {
 app.get('/api/reports/:id/download', async (req, res, next) => {
   try {
     const documentId = Number(req.params.id);
-
     if (!documentId) {
       return res.status(400).json({ message: 'Некорректный ID документа' });
     }
@@ -330,17 +322,21 @@ app.get('/api/reports/:id/download', async (req, res, next) => {
       return res.status(404).json({ message: 'Документ не найден в базе' });
     }
 
-    const filePath = path.join(STORAGE_DIR, document.fileName);
+    const fileStream = await getPdfReadStream(document);
 
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).json({ message: 'Файл отсутствует на сервере' });
+    if (!fileStream) {
+      return res.status(404).json({ message: 'Файл отсутствует в хранилище' });
     }
 
-    res.download(filePath, `report-${document.id}.pdf`, (err) => {
-      if (err && !res.headersSent) {
-        next(err);
-      }
+    // Устанавливаем заголовки скачивания (аналог res.download для потоков)
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="report-${document.id}.pdf"`);
+
+    fileStream.on('error', (err) => {
+      if (!res.headersSent) next(err);
     });
+
+    fileStream.pipe(res);
   } catch (error) {
     next(error);
   }
