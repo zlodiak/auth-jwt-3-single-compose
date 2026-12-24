@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:17-alpine # Легковесный образ актуальной версии PostgreSQL
+    container_name: postgres-db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-jwt} # Имя базы создастся автоматически при первом запуске
+    ports:
+      - "5433:5432" # Для подключения с вашего ПК (например, через DBeaver или pgAdmin)
+    volumes:
+      - postgres-data:/var/lib/postgresql/data # Обязательный путь для сохранения данных
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-jwt}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  backend:
+    build: ./backend
+    container_name: express-backend
+    restart: always
+    command: sh -c "npx prisma migrate deploy && npx node --inspect=0.0.0.0:9229 app.js"
+    ports:
+      - "9229:9229"    
+    env_file:
+      - path: ./backend/.env.production
+        required: false
+    environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - PORT=${PORT:-3000}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-jwt}
+    volumes:  
+      - ./backend/uploads:/app/uploads # Связывает папку на хосте с папкой внутри контейнера      
+    depends_on:
+      postgres:
+        condition: service_healthy # Должно быть вложено внутрь depends_on (6 пробелов от края)
+    networks:
+      - app-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  frontend:
+    build: ./frontend
+    container_name: angular-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+volumes:
+  postgres-data: # Обязательно добавьте эту строку, иначе Docker выдаст ошибку отсутствующего volume
+
+networks:
+  app-network:
+    driver: bridge
