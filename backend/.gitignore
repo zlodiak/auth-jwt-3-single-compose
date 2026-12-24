@@ -1,6 +1,8 @@
 node_modules/
 .env
 .env.production
+# Пропустить ВСЕ файлы, содержащие .env в имени
+.env*
 
 !.env.example
 
