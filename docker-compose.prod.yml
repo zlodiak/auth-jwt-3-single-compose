@@ -32,9 +32,7 @@ services:
     environment:
       - NODE_ENV=${NODE_ENV:-production}
       - PORT=${PORT:-3000}
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-jwt}
-    volumes:  
-      - ./backend/uploads:/app/uploads # Связывает папку на хосте с папкой внутри контейнера      
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-jwt} 
     depends_on:
       postgres:
         condition: service_healthy # Должно быть вложено внутрь depends_on (6 пробелов от края)
