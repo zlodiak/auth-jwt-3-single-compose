@@ -273,8 +273,6 @@ app.get('/api/users', async (req, res, next) => {
   }
 });
 
-const { savePdfStream, getPdfReadStream } = require('./services/storage.service');
-
 app.post('/api/reports/generate', async (req, res, next) => {
   try {
     const userId = Number(req.query.userId);
